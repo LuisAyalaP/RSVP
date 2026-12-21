@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import readXlsxFile from "read-excel-file";
+import ExcelJS from "exceljs";
 import { createClient } from "@/lib/supabase/client";
 
 const MX_TZ = "America/Mexico_City";
@@ -100,6 +100,8 @@ export default function EventoDetalle({ evento, invitados }: { evento: Evento; i
             {fechaLarga(evento.fecha_evento)} {evento.lugar ? `· ${evento.lugar}` : ""} · <span className={`chip ${evento.estado}`}>{evento.estado}</span>
           </p>
         </div>
+        <div className="spacer" />
+        <Link href={`/panel/${evento.id}/invitacion`} className="btn-o">Editar invitación</Link>
       </div>
 
       <div className="tabs" style={{ marginTop: 20 }}>
@@ -177,6 +179,71 @@ type Nuevo = {
   notas: string | null;
 };
 
+// ---- Compartir la plantilla de Excel (en blanco) con el cliente ----------
+function CompartirPlantilla({ evento }: { evento: Evento }) {
+  const [origin, setOrigin] = useState("");
+  const [abierto, setAbierto] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  useEffect(() => setOrigin(window.location.origin), []);
+
+  const url = `${origin}/plantilla-invitados.xlsx`;
+  const mensaje = `Hola, te comparto la plantilla para capturar tu lista de invitados de ${evento.nombre}. Descárgala, llénala y me la regresas: ${url}`;
+  const wa = `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+  const mail = `mailto:?subject=${encodeURIComponent("Plantilla de lista de invitados")}&body=${encodeURIComponent(mensaje)}`;
+  const puedeNativo = typeof navigator !== "undefined" && typeof navigator.share === "function";
+
+  async function compartirArchivo() {
+    setAviso(null);
+    try {
+      const resp = await fetch(url);
+      const blob = await resp.blob();
+      const file = new File([blob], "Plantilla lista de invitados.xlsx", { type: blob.type });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Plantilla de invitados", text: mensaje });
+      } else {
+        await navigator.share({ title: "Plantilla de invitados", text: mensaje, url });
+      }
+    } catch {
+      setAviso("No se pudo abrir el menú de compartir aquí. Usa WhatsApp, Correo o Descargar.");
+    }
+  }
+
+  function copiar() {
+    navigator.clipboard?.writeText(url);
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 1500);
+  }
+
+  return (
+    <div className="card">
+      <div className="row">
+        <div>
+          <h2 style={{ marginBottom: 4 }}>Plantilla para el cliente</h2>
+          <p className="sub" style={{ margin: 0 }}>Comparte el Excel en blanco para que capture su lista.</p>
+        </div>
+        <div className="spacer" />
+        <button className="btn-o" onClick={() => setAbierto((v) => !v)}>Compartir plantilla</button>
+      </div>
+      {abierto && (
+        <>
+          <div className="row" style={{ marginTop: 12, gap: 8, flexWrap: "wrap" }}>
+            {puedeNativo && <button className="btn btn-sm" onClick={compartirArchivo}>Compartir (celular)</button>}
+            <a className="btn-o btn-sm" href={wa} target="_blank" rel="noreferrer">WhatsApp</a>
+            <a className="btn-o btn-sm" href={mail}>Correo</a>
+            <a className="btn-o btn-sm" href={url} download>Descargar</a>
+            <button className="btn-o btn-sm" onClick={copiar}>{copiado ? "¡Copiado!" : "Copiar link"}</button>
+          </div>
+          <p className="sub" style={{ margin: "10px 0 0", fontSize: 12 }}>
+            WhatsApp y correo envían un <strong>link de descarga</strong> (no adjuntan el archivo). «Compartir (celular)» sí adjunta el Excel donde el dispositivo lo permite.
+          </p>
+          {aviso && <div className="error">{aviso}</div>}
+        </>
+      )}
+    </div>
+  );
+}
+
 function Invitados({ evento, invitados, linkDe }: { evento: Evento; invitados: Invitado[]; linkDe: (i: Invitado) => string }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -192,15 +259,41 @@ function Invitados({ evento, invitados, linkDe }: { evento: Evento; invitados: I
     setMsg(null);
     setError(null);
     try {
-      let rows: unknown[][];
-      try {
-        rows = (await readXlsxFile(file, { sheet: "Lista de invitados" })) as unknown[][];
-      } catch {
-        rows = (await readXlsxFile(file)) as unknown[][];
-      }
-      if (!rows || rows.length < 2) throw new Error("La hoja no tiene filas de invitados.");
+      const buf = await file.arrayBuffer();
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(buf);
+      const ws = wb.getWorksheet("Lista de invitados") ?? wb.worksheets[0];
+      if (!ws) throw new Error("El archivo no tiene hojas.");
 
-      const head = rows[0].map(normal);
+      // Valor de celda a texto plano (exceljs puede devolver objetos).
+      const cel = (r: number, c: number): string => {
+        const v = ws.getRow(r).getCell(c).value as unknown;
+        if (v === null || v === undefined) return "";
+        if (typeof v === "object") {
+          const o = v as { text?: string; result?: unknown; hyperlink?: string };
+          return String(o.text ?? o.result ?? o.hyperlink ?? "");
+        }
+        return String(v);
+      };
+
+      // Construye filas (0-index) leyendo hasta 12 columnas.
+      const NCOL = 12;
+      const rows: string[][] = [];
+      for (let r = 1; r <= ws.rowCount; r++) {
+        const fila: string[] = [];
+        for (let c = 1; c <= NCOL; c++) fila.push(cel(r, c));
+        rows.push(fila);
+      }
+      if (rows.length < 2) throw new Error("La hoja no tiene filas de invitados.");
+
+      // La plantilla trae un título combinado en la fila 1 y los encabezados en
+      // la fila 2. Buscamos la fila de encabezados (la que contiene "nombre").
+      const headerRow = rows.findIndex(
+        (fila, idx) => idx < 15 && fila.some((c) => normal(c).includes("nombre")),
+      );
+      if (headerRow < 0) throw new Error("No encontré la fila de encabezados (con «Nombre a mostrar»).");
+
+      const head = rows[headerRow].map(normal);
       const col = (...claves: string[]) => head.findIndex((h) => claves.some((c) => h.includes(c)));
       const iNombre = col("nombre a mostrar", "nombre");
       const iTipo = col("tipo");
@@ -209,36 +302,63 @@ function Invitados({ evento, invitados, linkDe }: { evento: Evento; invitados: I
       const iPais = col("codigo de pais", "codigo de país", "pais");
       const iWa = col("whatsapp");
       const iNota = col("nota");
-      if (iNombre < 0) throw new Error("No encontré la columna 'Nombre a mostrar'.");
+      if (iNombre < 0) throw new Error("No encontré la columna «Nombre a mostrar».");
+
+      // Clave nombre+teléfono: distingue dos "Familia López" con teléfonos
+      // distintos y no confunde a un invitado real con una fila de ejemplo.
+      const key = (nombre: string, tel: string) => `${normal(nombre)}|${tel}`;
+      // Filas de ejemplo exactas que trae la plantilla (nombre + teléfono).
+      const EJEMPLOS = new Set([
+        "familia perez lopez|5512345678",
+        "laura gomez|5598765432",
+        "john smith|2025550147",
+      ]);
+      // Evita duplicar al re-subir: compara contra los invitados ya existentes.
+      const existentes = new Set(invitados.map((i) => key(i.nombre_mostrar, i.telefono ?? "")));
 
       const nuevos: Nuevo[] = [];
-      let saltadas = 0;
-      for (let r = 1; r < rows.length; r++) {
+      let vacias = 0, sinTel = 0;
+      const omitEjemplo: string[] = [], omitDup: string[] = [];
+      for (let r = headerRow + 1; r < rows.length; r++) {
         const fila = rows[r];
-        const nombre = String(fila[iNombre] ?? "").trim();
-        if (!nombre) { saltadas++; continue; }
+        const nombre = (fila[iNombre] ?? "").trim();
+        if (!nombre) { vacias++; continue; }
+        const telDig = iTel >= 0 ? (fila[iTel] ?? "").replace(/\D/g, "") : "";
+        const telefono = telDig.length === 10 ? telDig : null;
+        const k = key(nombre, telefono ?? "");
+        if (EJEMPLOS.has(k)) { omitEjemplo.push(nombre); continue; }
+        if (existentes.has(k)) { omitDup.push(nombre); continue; }
+        existentes.add(k);
         const tipo: "familia" | "individual" = normal(iTipo >= 0 ? fila[iTipo] : "").startsWith("indiv") ? "individual" : "familia";
-        let cupo = iCupo >= 0 ? parseInt(String(fila[iCupo]).replace(/\D/g, ""), 10) : 1;
+        let cupo = iCupo >= 0 ? parseInt((fila[iCupo] ?? "").replace(/\D/g, ""), 10) : 1;
         if (!Number.isFinite(cupo) || cupo < 1) cupo = 1;
         if (cupo > 20) cupo = 20;
         if (tipo === "individual") cupo = 1;
-        const telDig = iTel >= 0 ? String(fila[iTel] ?? "").replace(/\D/g, "") : "";
-        const telefono = telDig.length === 10 ? telDig : null;
-        let pais = iPais >= 0 ? String(fila[iPais] ?? "").replace(/\D/g, "") : "";
+        if (iTel >= 0 && telDig.length > 0 && telefono === null) sinTel++;
+        let pais = iPais >= 0 ? (fila[iPais] ?? "").replace(/\D/g, "") : "";
         if (!pais) pais = "52";
         const waTxt = iWa >= 0 ? normal(fila[iWa]) : "";
         const tiene_whatsapp = waTxt === "no" ? false : true;
-        const notas = iNota >= 0 ? (String(fila[iNota] ?? "").trim() || null) : null;
+        const notas = iNota >= 0 ? ((fila[iNota] ?? "").trim() || null) : null;
         nuevos.push({ nombre_mostrar: nombre, tipo, lugares_maximos: cupo, telefono, codigo_pais: pais, tiene_whatsapp, envio_manual: !tiene_whatsapp, notas });
       }
 
-      if (nuevos.length === 0) throw new Error("No encontré invitados válidos en la hoja.");
+      if (nuevos.length === 0) {
+        const motivo = omitDup.length > 0 ? " (parece que ya estaban importados)" : omitEjemplo.length > 0 ? " (solo había filas de ejemplo)" : "";
+        throw new Error(`No se importó ningún invitado nuevo${motivo}.`);
+      }
 
       const supabase = createClient();
       const { error } = await supabase.from("invitaciones").insert(nuevos.map((n) => ({ ...n, evento_id: evento.id })));
       if (error) throw new Error(error.message);
 
-      setMsg(`Se importaron ${nuevos.length} invitado(s)${saltadas ? `; se saltaron ${saltadas} fila(s) vacía(s)` : ""}.`);
+      const resumen = (lista: string[]) => (lista.length <= 3 ? lista.join(", ") : `${lista.slice(0, 3).join(", ")} y ${lista.length - 3} más`);
+      const extras: string[] = [];
+      if (omitEjemplo.length) extras.push(`${omitEjemplo.length} de ejemplo (${resumen(omitEjemplo)})`);
+      if (omitDup.length) extras.push(`${omitDup.length} ya existente(s) (${resumen(omitDup)})`);
+      if (sinTel) extras.push(`${sinTel} sin teléfono válido (se importaron sin teléfono)`);
+      if (vacias) extras.push(`${vacias} fila(s) vacía(s)`);
+      setMsg(`Se importaron ${nuevos.length} invitado(s).${extras.length ? ` Se omitieron/ajustaron: ${extras.join("; ")}.` : ""}`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "No pudimos leer el archivo.");
@@ -263,11 +383,14 @@ function Invitados({ evento, invitados, linkDe }: { evento: Evento; invitados: I
       .replace("{nombre}", i.nombre_mostrar)
       .replace("{evento}", evento.nombre)
       .replace("{link}", linkDe(i));
-    return `https://wa.me/${i.codigo_pais}${i.telefono}?text=${encodeURIComponent(texto)}`;
+    // México: WhatsApp usa 52 + 1 + 10 dígitos para celulares.
+    const prefijo = i.codigo_pais === "52" ? "521" : i.codigo_pais;
+    return `https://wa.me/${prefijo}${i.telefono}?text=${encodeURIComponent(texto)}`;
   }
 
   return (
     <>
+      <CompartirPlantilla evento={evento} />
       <div className="card">
         <div className="row">
           <div>
