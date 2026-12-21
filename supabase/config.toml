@@ -1,0 +1,14 @@
+# Configuración del proyecto local de Supabase (Supabase CLI).
+# El project_id es solo una etiqueta local; no es el ref del proyecto en la nube.
+project_id = "rsvp"
+
+[db]
+# Versión mayor de PostgreSQL. Supabase usa 15.
+major_version = 15
+
+[studio]
+enabled = true
+
+[auth]
+# URL a la que vuelve el usuario tras autenticarse en desarrollo local.
+site_url = "http://localhost:3000"
