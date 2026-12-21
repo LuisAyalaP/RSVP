@@ -1,0 +1,175 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@300;400;500&family=Pinyon+Script&display=swap');
+
+/* ====================================================================
+   Invitación botánica — portada del diseño (artboards D y E).
+   Todo bajo .inv-root para no chocar con estilos globales.
+   ==================================================================== */
+
+.inv-root {
+  --salvia: #6e7a4f;
+  --salvia-d: #4a5235;
+  --salvia-l: #8a9268;
+  --crema: #f3efe4;
+  --tinta: #3a3d33;
+}
+
+.inv-root * { box-sizing: border-box; }
+.inv-root a { text-decoration: none; }
+
+.inv-wrap {
+  max-width: 420px;
+  margin: 0 auto;
+  background: var(--crema);
+  color: var(--tinta);
+  font-family: "Jost", sans-serif;
+  overflow: hidden;
+  position: relative;
+}
+
+.inv-root .lbl {
+  font-family: "Jost";
+  font-size: 11px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--salvia-l);
+}
+.inv-root .script { font-family: "Pinyon Script", cursive; color: #5c6642; }
+.inv-root .serif { font-family: "Cormorant Garamond", serif; }
+.inv-root .sec { padding: 52px 30px; text-align: center; }
+.inv-root .flour { color: #b4bd94; font-size: 15px; letter-spacing: 3px; }
+.inv-root .btn {
+  display: inline-block; padding: 13px 30px; background: var(--salvia);
+  color: var(--crema); font-size: 11px; letter-spacing: 3px;
+  text-transform: uppercase; border-radius: 3px; border: none; cursor: pointer;
+  font-family: "Jost";
+}
+.inv-root .btn-o {
+  display: inline-block; padding: 13px 30px; border: 1px solid var(--salvia);
+  color: #5c6642; font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+  border-radius: 3px; background: transparent; cursor: pointer; font-family: "Jost";
+}
+.inv-root .ic { width: 34px; height: 34px; stroke: var(--salvia); stroke-width: 1.3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.inv-root .ic-sm { width: 22px; height: 22px; stroke: var(--salvia); stroke-width: 1.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ============ INTRO (sobre por capas, interactivo) ============ */
+.inv-root .intro {
+  position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 26px;
+  background: radial-gradient(130% 110% at 50% 30%, #f3eddf 0%, #e8e0cf 55%, #ddd3bd 100%);
+  perspective: 1200px;
+}
+.inv-root .intro.is-open { animation: introFade 1s ease 1.5s forwards; }
+.inv-root .grain { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: multiply; pointer-events: none; }
+
+.inv-root .env { position: relative; width: 310px; height: 214px; transform-style: preserve-3d; filter: drop-shadow(0 22px 34px rgba(80, 68, 42, 0.32)); }
+.inv-root .env.is-open { animation: envZoom 1.1s ease 0.55s forwards; }
+
+.inv-root .paper {
+  position: absolute; inset: 0; border-radius: 7px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0) 30%),
+    repeating-linear-gradient(92deg, rgba(120, 105, 70, 0.035) 0 2px, rgba(0, 0, 0, 0) 2px 5px),
+    linear-gradient(135deg, #efe7d5 0%, #e7dec9 48%, #e0d6bf 100%);
+}
+.inv-root .paper .grain { opacity: 0.1; border-radius: 7px; }
+.inv-root .emb { position: absolute; stroke: #d8cdb4; stroke-width: 1.1; fill: none; opacity: 0.9; filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.7)); }
+
+.inv-root .pocket {
+  position: absolute; inset: 0; border-radius: 7px;
+  clip-path: polygon(0 0, 50% 44%, 100% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(180deg, rgba(90, 76, 45, 0.16) 0%, rgba(0, 0, 0, 0) 26%),
+    linear-gradient(135deg, #f0e9d8, #e3dac4);
+}
+.inv-root .pocket .grain { opacity: 0.08; }
+.inv-root .crease { position: absolute; inset: 0; pointer-events: none; }
+.inv-root .crease path { stroke: rgba(120, 102, 62, 0.22); stroke-width: 1; fill: none; }
+
+.inv-root .flap {
+  position: absolute; top: 0; left: 0; width: 100%; height: 122px;
+  transform-origin: top center; backface-visibility: hidden; z-index: 3;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: linear-gradient(180deg, #f2ebda 0%, #e9e0cb 70%, #e2d8c1 100%);
+  filter: drop-shadow(0 7px 7px rgba(80, 66, 40, 0.22));
+}
+.inv-root .flap .edge { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 50% 100%); background: linear-gradient(180deg, rgba(0, 0, 0, 0) 72%, rgba(90, 76, 45, 0.18) 100%); }
+.inv-root .flap .grain { opacity: 0.09; }
+.inv-root .flap.is-open { animation: flapOpen 1s cubic-bezier(0.5, 0.05, 0.3, 1) 0.12s forwards; }
+
+.inv-root .seal {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 5;
+  width: 74px; height: 74px; border: none; padding: 0; cursor: pointer;
+  border-radius: 49% 51% 52% 48% / 48% 50% 50% 52%;
+  background: radial-gradient(circle at 36% 30%, #9aa66f 0%, #7c8a52 40%, #5d6a3c 78%, #4c5a30 100%);
+  box-shadow: 0 6px 12px rgba(55, 50, 25, 0.4), inset 0 2px 5px rgba(255, 255, 255, 0.28), inset 0 -6px 10px rgba(40, 38, 18, 0.45);
+  display: flex; align-items: center; justify-content: center; animation: sealPulse 2.6s ease-in-out infinite;
+}
+.inv-root .seal .grain { opacity: 0.16; border-radius: inherit; }
+.inv-root .seal span { font-family: "Pinyon Script", cursive; font-size: 36px; color: #ede8d2; line-height: 1; text-shadow: 0 1px 1px rgba(40, 38, 18, 0.6), 0 -1px 1px rgba(255, 255, 255, 0.18); }
+.inv-root .seal.is-open { animation: sealLift 0.85s ease forwards; }
+.inv-root .ring { position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.1), inset 0 0 0 5px rgba(40, 38, 18, 0.25); }
+
+.inv-root .whiteout { position: absolute; inset: -25%; background: var(--crema); opacity: 0; z-index: 8; border-radius: 50%; pointer-events: none; }
+.inv-root .whiteout.is-open { animation: whiteIn 1s ease 0.55s forwards; }
+
+.inv-root .hint { position: relative; z-index: 9; text-align: center; }
+.inv-root .hint .lbl { color: #8a7f5e; }
+.inv-root .hint.is-open { animation: introFade 0.4s ease forwards; }
+
+@keyframes flapOpen { to { transform: rotateX(-176deg); } }
+@keyframes sealLift { 0% { transform: translate(-50%, -50%) scale(1) rotate(0); opacity: 1; } 100% { transform: translate(-50%, -175%) scale(0.82) rotate(-8deg); opacity: 0; } }
+@keyframes whiteIn { to { opacity: 1; } }
+@keyframes envZoom { to { transform: scale(1.5); opacity: 0; } }
+@keyframes introFade { to { opacity: 0; visibility: hidden; } }
+@keyframes sealPulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.045); } }
+@media (prefers-reduced-motion: reduce) {
+  .inv-root .seal { animation: none; }
+  .inv-root .flap.is-open, .inv-root .seal.is-open, .inv-root .whiteout.is-open, .inv-root .env.is-open { animation-duration: 0.01s; animation-delay: 0s; }
+  .inv-root .intro.is-open { animation-delay: 0.1s; animation-duration: 0.2s; }
+}
+
+/* ============ secciones de la página ============ */
+.inv-root .hero { position: relative; height: 560px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; color: #fff; padding: 0 24px 44px; }
+.inv-root .hero .ph { position: absolute; inset: 0; }
+.inv-root .hero .veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(60, 58, 45, 0.1) 0%, rgba(60, 58, 45, 0.05) 45%, rgba(55, 52, 40, 0.6) 100%); }
+.inv-root .hero > * { position: relative; }
+.inv-root .player { margin: -30px 24px 0; position: relative; z-index: 2; background: rgba(255, 255, 255, 0.75); border: 1px solid #e3dcc8; border-radius: 14px; padding: 16px 18px; display: flex; align-items: center; gap: 14px; }
+.inv-root .bar { height: 3px; background: #d8d0ba; border-radius: 3px; margin-top: 8px; position: relative; }
+.inv-root .bar::before { content: ""; position: absolute; left: 0; top: 0; height: 3px; width: 34%; background: var(--salvia); border-radius: 3px; }
+.inv-root .cd { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 330px; margin: 20px auto 0; }
+.inv-root .cd b { font-family: "Cormorant Garamond", serif; font-size: 38px; font-weight: 500; color: var(--salvia-d); display: block; line-height: 1; }
+.inv-root .cd small { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #9aa07c; }
+.inv-root .rule { width: 40px; height: 1px; background: #c9d0ab; margin: 18px auto; }
+.inv-root .tl { max-width: 320px; margin: 0 auto; text-align: left; }
+.inv-root .tl-row { display: flex; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid #e5decb; }
+.inv-root .tl-row:last-child { border-bottom: none; }
+.inv-root .pal { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+.inv-root .pal i { width: 34px; height: 34px; border-radius: 50%; display: block; border: 1px solid rgba(0, 0, 0, 0.06); }
+.inv-root .gal { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 340px; margin: 22px auto 0; }
+.inv-root .gal .ph { aspect-ratio: 1 / 1; border-radius: 6px; }
+.inv-root .ph { background: linear-gradient(135deg, #d9d2bf, #c7bfa6); display: flex; align-items: center; justify-content: center; color: #8d856b; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; background-size: cover; background-position: center; }
+.inv-root .panel { background: var(--salvia-d); color: #eae7d7; }
+.inv-root .panel .lbl { color: #b9c196; }
+.inv-root .panel .serif { color: #f1efe0; }
+.inv-root .qr { width: 120px; height: 120px; margin: 16px auto 0; background: repeating-linear-gradient(90deg, #3a3d33 0 6px, transparent 6px 12px), repeating-linear-gradient(0deg, #3a3d33 0 6px, transparent 6px 12px); background-color: #fff; border: 6px solid #fff; border-radius: 4px; }
+.inv-root .info { max-width: 320px; margin: 0 auto; text-align: left; }
+.inv-root .info-row { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; }
+.inv-root .quote { font-family: "Cormorant Garamond", serif; font-style: italic; font-size: 21px; line-height: 1.5; color: #5c6642; max-width: 300px; margin: 0 auto; }
+
+/* ============ formulario RSVP (artboard E) ============ */
+.inv-root .rsvp-box { width: 100%; max-width: 360px; margin: 0 auto; }
+.inv-root .btn-f { display: block; width: 100%; padding: 15px 0; background: var(--salvia); color: var(--crema); font-size: 12px; letter-spacing: 3px; text-transform: uppercase; border: none; border-radius: 3px; cursor: pointer; font-family: "Jost"; }
+.inv-root .btn-of { display: block; width: 100%; padding: 15px 0; border: 1px solid #9aa07c; color: #5c6642; background: transparent; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; border-radius: 3px; cursor: pointer; font-family: "Jost"; }
+.inv-root .btn-f[disabled], .inv-root .btn-of[disabled] { opacity: 0.55; cursor: default; }
+.inv-root .link { background: none; border: none; color: var(--salvia-l); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; margin-top: 8px; font-family: "Jost"; }
+.inv-root .card { width: 100%; background: #fbf9f2; border: 1px solid #e6dfcb; border-radius: 12px; padding: 22px 20px; margin-top: 22px; text-align: left; }
+.inv-root .step { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 6px; }
+.inv-root .step button { width: 42px; height: 42px; border-radius: 50%; border: 1px solid #9aa07c; background: transparent; color: #5c6642; font-size: 22px; line-height: 1; cursor: pointer; font-family: "Jost"; }
+.inv-root .step button[disabled] { opacity: 0.4; cursor: default; }
+.inv-root .step .num { font-family: "Cormorant Garamond", serif; font-size: 46px; color: var(--salvia-d); min-width: 54px; text-align: center; }
+.inv-root .seats-cap { font-size: 11px; color: #9aa07c; margin-top: 4px; text-align: center; }
+.inv-root .ok { width: 70px; height: 70px; border-radius: 50%; background: var(--salvia); display: flex; align-items: center; justify-content: center; margin: 0 auto; }
+.inv-root .err { color: #a4583f; font-size: 13px; margin-top: 12px; }
+
+/* página de "no encontrada" / cerrada */
+.inv-msg { max-width: 420px; margin: 0 auto; min-height: 100vh; background: #f3efe4; color: #3a3d33; font-family: "Jost", sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 30px; gap: 10px; }
