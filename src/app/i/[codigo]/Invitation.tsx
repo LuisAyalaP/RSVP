@@ -96,6 +96,7 @@ export default function Invitation({
     Math.min(data.lugares_confirmados || 2, data.lugares_maximos),
   );
   const [confirmados, setConfirmados] = useState(data.lugares_confirmados);
+  const [mensaje, setMensaje] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,6 +109,7 @@ export default function Invitation({
     const { error } = await supabase.rpc("rsvp_confirmar", {
       p_codigo: codigo,
       p_lugares: seats,
+      p_mensaje: mensaje.trim() || null,
     });
     setEnviando(false);
     if (error) {
@@ -121,7 +123,10 @@ export default function Invitation({
   async function declinar() {
     setEnviando(true);
     setError(null);
-    const { error } = await supabase.rpc("rsvp_declinar", { p_codigo: codigo });
+    const { error } = await supabase.rpc("rsvp_declinar", {
+      p_codigo: codigo,
+      p_mensaje: mensaje.trim() || null,
+    });
     setEnviando(false);
     if (error) {
       setError("No pudimos guardar tu respuesta. Inténtalo de nuevo.");
@@ -351,6 +356,10 @@ export default function Invitation({
                     <button type="button" onClick={() => setSeats((s) => Math.min(max, s + 1))} disabled={seats >= max} aria-label="Agregar un lugar">+</button>
                   </div>
                   <div className="seats-cap">Tienes hasta {max} {max === 1 ? "lugar" : "lugares"} reservado{max === 1 ? "" : "s"}</div>
+                  <div style={{ marginTop: 22 }}>
+                    <label style={{ display: "block", fontSize: 11, letterSpacing: 2, textTransform: "uppercase", color: "#8a9268", margin: "0 0 6px" }}>Mensaje para los novios (opcional)</label>
+                    <textarea rows={2} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder="Déjales unas palabras" aria-label="Mensaje para los novios" style={{ width: "100%", border: "none", borderBottom: "1px solid #cdc6af", background: "transparent", padding: "9px 2px", fontFamily: "'Jost'", fontSize: 15, color: "#3a3d33", outline: "none", resize: "none" }} />
+                  </div>
                 </div>
                 {error && <div className="err">{error}</div>}
                 <div style={{ marginTop: 18 }}><button className="btn-f" onClick={confirmar} disabled={enviando}>{enviando ? "Enviando…" : "Enviar confirmación"}</button></div>
@@ -362,7 +371,11 @@ export default function Invitation({
               <>
                 <div className="serif" style={{ fontSize: 24, fontStyle: "italic", color: "#4a5235", marginTop: 18 }}>Te vamos a extrañar</div>
                 <div className="card">
-                  <div style={{ fontSize: 13.5, color: "#8d856b", lineHeight: 1.5 }}>Lamentamos que no puedas acompañarnos. ¿Confirmas que no podrás asistir?</div>
+                  <div style={{ fontSize: 13.5, color: "#8d856b", lineHeight: 1.5 }}>Lamentamos que no puedas acompañarnos. Si quieres, déjales un mensaje:</div>
+                  <div style={{ marginTop: 16 }}>
+                    <label style={{ display: "block", fontSize: 11, letterSpacing: 2, textTransform: "uppercase", color: "#8a9268", margin: "0 0 6px" }}>Mensaje para los novios (opcional)</label>
+                    <textarea rows={3} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder="Déjales unas palabras" aria-label="Mensaje para los novios" style={{ width: "100%", border: "none", borderBottom: "1px solid #cdc6af", background: "transparent", padding: "9px 2px", fontFamily: "'Jost'", fontSize: 15, color: "#3a3d33", outline: "none", resize: "none" }} />
+                  </div>
                 </div>
                 {error && <div className="err">{error}</div>}
                 <div style={{ marginTop: 18 }}><button className="btn-f" onClick={declinar} disabled={enviando}>{enviando ? "Enviando…" : "Enviar respuesta"}</button></div>
